@@ -1,13 +1,20 @@
 :root {
   --page: #000;
-  --track-off: #2a2a2a;
-  --track-on: #8fd3ff;
-  --knob: #fff;
+  --pill: #fff;
+  --pill-on: #ff5fa8;
+  --sky-top: #6aaef0;
+  --sky-bottom: #d6ecfc;
+  --cloud: #ffc4de;
+  --ink: #1d2f4f;
+  --ink-on: #fff;
+  --focus: #fff;
 }
 
 body {
   margin: 0;
-  background: var(--page);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+  font-family: 'Instrument Serif', Georgia, serif;
 }
 
 main {
@@ -16,25 +23,171 @@ main {
   place-items: center;
 }
 
-.toggle {
-  width: 64px;
-  height: 36px;
-  padding: 3px;
+/* the svg only holds the filter, it takes no space */
+.defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.filters {
+  position: relative;
+}
+
+.blobs,
+.labels {
+  display: flex;
+}
+
+/* the buttons lie exactly on top of the shapes */
+.labels {
+  position: absolute;
+  inset: 0;
+}
+
+
+/* sky and clouds behind everything */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.cloud {
+  position: absolute;
+  width: calc(var(--s) * 300px);
+  height: calc(var(--s) * 150px);
+  /* a cloud = several round puffs; --s scales the whole cloud */
+  background:
+    radial-gradient(circle calc(var(--s) * 55px) at 28% 62%, var(--cloud) 40%, transparent),
+    radial-gradient(circle calc(var(--s) * 70px) at 48% 42%, var(--cloud) 40%, transparent),
+    radial-gradient(circle calc(var(--s) * 60px) at 70% 58%, var(--cloud) 40%, transparent),
+    radial-gradient(ellipse calc(var(--s) * 120px) calc(var(--s) * 40px) at 50% 70%, var(--cloud) 40%, transparent);
+  filter: blur(10px);
+  opacity: 0.8;
+  animation: float 60s ease-in-out infinite alternate;
+}
+
+.cloud-1 { --s: 1.5; top: 10%; left: -6%; }
+.cloud-2 { --s: 1.2; top: 52%; left: 55%; animation-duration: 75s; animation-delay: -20s; }
+.cloud-3 { --s: 1; top: 68%; left: 4%; animation-duration: 90s; }
+.cloud-4 { --s: 0.8; top: 24%; left: 70%; animation-duration: 70s; animation-delay: -35s; }
+
+@keyframes float {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(120px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud { animation: none; }
+}
+
+/* the shapes: get the gooey filter, their text is invisible */
+.blobs {
+  filter: url(#goo);
+}
+
+/* Registered color variables can be animated, so the gradient changes smoothly */
+@property --l { syntax: '<color>'; inherits: false; initial-value: #222; }
+@property --c { syntax: '<color>'; inherits: false; initial-value: #222; }
+@property --r { syntax: '<color>'; inherits: false; initial-value: #222; }
+
+.blobs .pill {
+  background: linear-gradient(90deg, var(--l), var(--c), var(--r));
+  color: transparent;
+  transition: --l 0.4s, --c 0.4s, --r 0.4s;
+}
+
+
+.pill {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 22px;
   border: none;
-  border-radius: 999px;
-  background: var(--track-off);
+  border-radius: 26px;
+  background: none;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.labels .pill {
+  color: var(--ink);
   cursor: pointer;
-  transition: background 0.25s;
+  transition: color 0.3s;
 }
 
-.toggle.on {
-  background: var(--track-on);
+
+.labels .pill.on {
+  color: var(--ink-on);
 }
 
-.knob {
-  display: block;
-  width: 30px;
-  height: 30px;
+.labels .pill:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* label and count are one line of text, so the count sits on the same baseline */
+.count {
+  margin-left: 2px;
+  font-size: 14px;
+  opacity: 0.55;
+}
+
+/* total under the row; absolutely placed so the row doesn't jump */
+.total {
+  position: absolute;
+  top: calc(100% + 20px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: var(--ink-on);
+  font-size: 18px;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.total-inner {
+  display: inline-flex;
+  align-items: center;
+  /* small gap: the cross already has 7px of empty space inside its 24px box */
+  gap: 1px;
+}
+
+.total-number {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* clear all: just a thin cross in the text color; the 24px box keeps it easy to hit */
+.clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
   border-radius: 50%;
-  background: var(--knob);
+  background: none;
+  color: var(--ink-on);
+  cursor: pointer;
+}
+
+/* center the cross on the lowercase letters; same soft shadow as the text */
+.clear svg {
+  translate: 0 1px;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.25));
+}
+
+.clear:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
