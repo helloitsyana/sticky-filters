@@ -73,17 +73,20 @@ main {
     radial-gradient(ellipse calc(var(--s) * 120px) calc(var(--s) * 40px) at 50% 70%, var(--cloud) 40%, transparent);
   filter: blur(10px);
   opacity: 0.8;
-  animation: float 60s ease-in-out infinite alternate;
+  left: 0;
+  /* start just off the left edge, float to just past the right edge, repeat */
+  animation: drift 60s linear infinite;
 }
 
-.cloud-1 { --s: 1.5; top: 10%; left: -6%; }
-.cloud-2 { --s: 1.2; top: 52%; left: 55%; animation-duration: 75s; animation-delay: -20s; }
-.cloud-3 { --s: 1; top: 68%; left: 4%; animation-duration: 90s; }
-.cloud-4 { --s: 0.8; top: 24%; left: 70%; animation-duration: 70s; animation-delay: -35s; }
+/* each cloud has its own speed; negative delays spread them across the sky at load */
+.cloud-1 { --s: 1.5; top: 10%; animation-duration: 70s; animation-delay: -20s; }
+.cloud-2 { --s: 1.2; top: 52%; animation-duration: 55s; animation-delay: -38s; }
+.cloud-3 { --s: 1; top: 68%; animation-duration: 75s; animation-delay: -8s; }
+.cloud-4 { --s: 0.8; top: 24%; animation-duration: 45s; animation-delay: -30s; }
 
-@keyframes float {
-  from { transform: translateX(-80px); }
-  to { transform: translateX(120px); }
+@keyframes drift {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100vw); }
 }
 
 @media (prefers-reduced-motion: reduce) {

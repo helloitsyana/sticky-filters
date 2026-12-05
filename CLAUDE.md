@@ -35,7 +35,7 @@ Both layers render the same pills with the same text, so widths match to the pix
 Type: Instrument Serif, regular and italic (the only weights it has), `letter-spacing: 0.02em`.
 
 ### Background
-Sky gradient on `body`; four clouds, each made of four radial-gradient puffs, size set by `--s`, drifting 60–90s. Clouds stop with reduced motion.
+Sky gradient on `body`; four clouds, each made of four radial-gradient puffs, size set by `--s`, drifting across the sky left to right in 45–75s, looping. Clouds stop with reduced motion.
 
 ## Accessibility
 - Filters are `<button aria-pressed>`; the total has `aria-live="polite"`; the clear button has `aria-label` and moves focus to the first filter when used from the keyboard.
