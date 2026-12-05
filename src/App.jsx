@@ -135,7 +135,15 @@ export default function App() {
     <main>
       {/* Gooey filter: blur the shapes, then make the soft edges sharp again */}
       <svg className="defs" aria-hidden="true">
-        <filter id="goo" x="-20%" y="-50%" width="140%" height="200%">
+        {/* sRGB: blend in the page's color space; Safari's default (linearRGB) left a hairline */}
+        <filter
+          id="goo"
+          x="-20%"
+          y="-50%"
+          width="140%"
+          height="200%"
+          colorInterpolationFilters="sRGB"
+        >
           <feGaussianBlur in="SourceGraphic" stdDeviation={goo} result="blur" />
           <feColorMatrix
             in="blur"
