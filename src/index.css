@@ -44,6 +44,7 @@ main {
 
 .row {
   display: flex;
+  align-items: center;
 }
 
 /* the buttons lie exactly on top of the shapes */

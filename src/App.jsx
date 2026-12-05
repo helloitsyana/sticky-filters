@@ -35,7 +35,10 @@ export default function App() {
   const pressSpring = reduce ? calm : jelly
   const transition = {
     default: gapSpring,
-    scale: pressSpring,
+    height: pressSpring,
+    paddingLeft: pressSpring,
+    paddingRight: pressSpring,
+    marginRight: pressSpring,
     borderTopLeftRadius: calm,
     borderBottomLeftRadius: calm,
     borderTopRightRadius: calm,
@@ -64,15 +67,22 @@ export default function App() {
     .filter((f) => picked.includes(f.id))
     .reduce((sum, f) => sum + f.count, 0)
 
+  // Space between pills that don't stick. Phones: tighter, with a shorter blur in the
+  // filter, so close pills in different states still don't melt into each other.
+  const space = narrow ? 12 : 28
+  const goo = narrow ? 6 : 10
+
   // Neighbours in the same state stick together (gap 0), different ones pull apart.
   const gaps = filters.map((f, i) => {
     if (!sameRow(i, i - 1)) return 0
     const prev = filters[i - 1]
-    return picked.includes(f.id) === picked.includes(prev.id) ? 0 : 28
+    return picked.includes(f.id) === picked.includes(prev.id) ? 0 : space
   })
 
   // Where a pill touches its neighbour, that side gets square corners, so a group is one smooth capsule.
-  const round = narrow ? 22 : 26 // half the pill height
+  const height = narrow ? 44 : 52
+  const padding = narrow ? 16 : 22
+  const round = height / 2
   const seam = 0
   function corners(i) {
     const left = sameRow(i, i - 1) && gaps[i] === 0 ? seam : round
@@ -85,8 +95,19 @@ export default function App() {
     }
   }
 
-  // The pressed pill shrinks a little; all three layers use this, so they stay aligned.
-  const squeeze = (f) => (pressed === f.id ? 0.92 : 1)
+  // The pressed pill gets 4px smaller; 2px of margin on each side keeps the neighbours still.
+  // We change the size, not `transform: scale`: Safari drops the SVG filter
+  // from transformed elements, and the pill flashes as a plain rectangle.
+  function squeeze(f, i) {
+    const p = pressed === f.id ? 2 : 0
+    return {
+      height: height - p * 2,
+      paddingLeft: padding - p,
+      paddingRight: padding - p,
+      marginLeft: gaps[i] + p,
+      marginRight: p,
+    }
+  }
 
   // The pill's color: pink when selected, a hint of pink on hover, white otherwise.
   function fill(i) {
@@ -115,7 +136,7 @@ export default function App() {
       {/* Gooey filter: blur the shapes, then make the soft edges sharp again */}
       <svg className="defs" aria-hidden="true">
         <filter id="goo" x="-20%" y="-50%" width="140%" height="200%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation={goo} result="blur" />
           <feColorMatrix
             in="blur"
             values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"
@@ -135,7 +156,7 @@ export default function App() {
 
       <div className="filters">
         {/* Layer 1: colored shapes only, they melt into each other */}
-        <div className="blobs" aria-hidden="true">
+        <div className="blobs" aria-hidden="true" style={{ gap: space }}>
           {rows.map((row) => (
             <div className="row" key={row.join()}>
               {row.map((i) => {
@@ -145,8 +166,8 @@ export default function App() {
                     key={f.id}
                     className="pill"
                     style={gradient(i)}
-                    initial={{ marginLeft: gaps[i], ...corners(i) }}
-                    animate={{ marginLeft: gaps[i], scale: squeeze(f), ...corners(i) }}
+                    initial={{ ...squeeze(f, i), ...corners(i) }}
+                    animate={{ ...squeeze(f, i), ...corners(i) }}
                     transition={transition}
                   >
                     <span className="text">
@@ -160,7 +181,7 @@ export default function App() {
         </div>
 
         {/* Layer 2: real buttons with sharp text, exactly on top of the shapes */}
-        <div className="labels">
+        <div className="labels" style={{ gap: space }}>
           {rows.map((row) => (
             <div className="row" key={row.join()}>
               {row.map((i) => {
@@ -179,7 +200,7 @@ export default function App() {
                     onPointerDown={() => setPressed(f.id)}
                     onPointerUp={() => setPressed(null)}
                     initial={false}
-                    animate={{ marginLeft: gaps[i], scale: squeeze(f) }}
+                    animate={squeeze(f, i)}
                     transition={transition}
                   >
                     <span className="text">
