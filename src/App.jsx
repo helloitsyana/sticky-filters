@@ -51,7 +51,11 @@ export default function App() {
   const rowOf = (i) => rows.findIndex((row) => row.includes(i))
   const sameRow = (a, b) => b >= 0 && b < filters.length && rowOf(a) === rowOf(b)
 
-  const [picked, setPicked] = useState(['design'])
+  // Start with the filters from the address (?picked=design,code), or with Design.
+  const [picked, setPicked] = useState(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('picked')
+    return fromUrl ? fromUrl.split(',') : ['design']
+  })
   const [hovered, setHovered] = useState(null)
   const [pressed, setPressed] = useState(null)
 
