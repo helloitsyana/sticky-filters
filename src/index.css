@@ -1,13 +1,12 @@
 :root {
-  --page: #000;
   --pill: #fff;
-  --pill-on: #ff5fa8;
+  --pill-on: #d6336c; /* white text on it: 4.6:1 */
   --sky-top: #6aaef0;
   --sky-bottom: #d6ecfc;
   --cloud: #ffc4de;
-  --ink: #1d2f4f;
+  --ink: #1d2f4f; /* on white 13:1, on the sky 5.7:1 and up */
   --ink-on: #fff;
-  --focus: #fff;
+  --focus: #1d2f4f;
 }
 
 body {
@@ -34,8 +33,16 @@ main {
   position: relative;
 }
 
+/* rows stacked and centered; one row on desktop, two on phones */
 .blobs,
 .labels {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.row {
   display: flex;
 }
 
@@ -44,7 +51,6 @@ main {
   position: absolute;
   inset: 0;
 }
-
 
 /* sky and clouds behind everything */
 .sky {
@@ -99,7 +105,6 @@ main {
   transition: --l 0.4s, --c 0.4s, --r 0.4s;
 }
 
-
 .pill {
   display: flex;
   align-items: center;
@@ -122,7 +127,6 @@ main {
   transition: color 0.3s;
 }
 
-
 .labels .pill.on {
   color: var(--ink-on);
 }
@@ -136,7 +140,26 @@ main {
 .count {
   margin-left: 2px;
   font-size: 14px;
-  opacity: 0.55;
+  opacity: 0.7;
+}
+
+/* on pink, the count needs full white to stay readable */
+.on .count {
+  opacity: 1;
+}
+
+/* phones: smaller pills so three fit in a row */
+@media (max-width: 720px) {
+  .pill {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-size: 18px;
+  }
+
+  .count {
+    font-size: 13px;
+  }
 }
 
 /* total under the row; absolutely placed so the row doesn't jump */
@@ -147,12 +170,10 @@ main {
   right: 0;
   margin: 0;
   text-align: center;
-  color: var(--ink-on);
+  color: var(--ink);
   font-size: 18px;
   font-style: italic;
   letter-spacing: 0.02em;
-  opacity: 0.9;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .total-inner {
@@ -177,14 +198,13 @@ main {
   border: none;
   border-radius: 50%;
   background: none;
-  color: var(--ink-on);
+  color: var(--ink);
   cursor: pointer;
 }
 
-/* center the cross on the lowercase letters; same soft shadow as the text */
+/* center the cross on the lowercase letters, not on the whole line */
 .clear svg {
   translate: 0 1px;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.25));
 }
 
 .clear:focus-visible {

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 
 const filters = [
   { id: 'design', label: 'Design', count: 12 },
@@ -15,16 +15,39 @@ const bouncy = { type: 'spring', stiffness: 300, damping: 15 }
 const calm = { type: 'spring', stiffness: 300, damping: 30 }
 // Jelly spring for pressing: quick squeeze, wobbly release.
 const jelly = { type: 'spring', stiffness: 500, damping: 12 }
-const transition = {
-  default: bouncy,
-  scale: jelly,
-  borderTopLeftRadius: calm,
-  borderBottomLeftRadius: calm,
-  borderTopRightRadius: calm,
-  borderBottomRightRadius: calm,
+// True when the screen is narrower than `px`; updates when the window is resized.
+function useNarrow(px) {
+  const query = `(max-width: ${px}px)`
+  const [narrow, setNarrow] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const update = () => setNarrow(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [query])
+  return narrow
 }
 
 export default function App() {
+  // If the system asks for less motion, every spring becomes the calm one.
+  const reduce = useReducedMotion()
+  const gapSpring = reduce ? calm : bouncy
+  const pressSpring = reduce ? calm : jelly
+  const transition = {
+    default: gapSpring,
+    scale: pressSpring,
+    borderTopLeftRadius: calm,
+    borderBottomLeftRadius: calm,
+    borderTopRightRadius: calm,
+    borderBottomRightRadius: calm,
+  }
+
+  // Phones get two rows (3 on top, 2 below); pills only stick to neighbours in their own row.
+  const narrow = useNarrow(720)
+  const rows = narrow ? [[0, 1, 2], [3, 4]] : [[0, 1, 2, 3, 4]]
+  const rowOf = (i) => rows.findIndex((row) => row.includes(i))
+  const sameRow = (a, b) => b >= 0 && b < filters.length && rowOf(a) === rowOf(b)
+
   const [picked, setPicked] = useState(['design'])
   const [hovered, setHovered] = useState(null)
   const [pressed, setPressed] = useState(null)
@@ -43,17 +66,17 @@ export default function App() {
 
   // Neighbours in the same state stick together (gap 0), different ones pull apart.
   const gaps = filters.map((f, i) => {
-    if (i === 0) return 0
+    if (!sameRow(i, i - 1)) return 0
     const prev = filters[i - 1]
     return picked.includes(f.id) === picked.includes(prev.id) ? 0 : 28
   })
 
   // Where a pill touches its neighbour, that side gets square corners, so a group is one smooth capsule.
-  const round = 26
+  const round = narrow ? 22 : 26 // half the pill height
   const seam = 0
   function corners(i) {
-    const left = gaps[i] === 0 && i > 0 ? seam : round
-    const right = gaps[i + 1] === 0 ? seam : round
+    const left = sameRow(i, i - 1) && gaps[i] === 0 ? seam : round
+    const right = sameRow(i, i + 1) && gaps[i + 1] === 0 ? seam : round
     return {
       borderTopLeftRadius: left,
       borderBottomLeftRadius: left,
@@ -78,8 +101,8 @@ export default function App() {
   // Gradient stops: left edge, center, right edge.
   // At a seam both pills use the same mix of their two colors, so the gradient flows on.
   function gradient(i) {
-    const stuckLeft = i > 0 && gaps[i] === 0
-    const stuckRight = i < filters.length - 1 && gaps[i + 1] === 0
+    const stuckLeft = sameRow(i, i - 1) && gaps[i] === 0
+    const stuckRight = sameRow(i, i + 1) && gaps[i + 1] === 0
     return {
       '--l': stuckLeft ? mix(fill(i - 1), fill(i)) : fill(i),
       '--c': fill(i),
@@ -113,45 +136,59 @@ export default function App() {
       <div className="filters">
         {/* Layer 1: colored shapes only, they melt into each other */}
         <div className="blobs" aria-hidden="true">
-          {filters.map((f, i) => (
-            <motion.span
-              key={f.id}
-              className="pill"
-              style={gradient(i)}
-              initial={{ marginLeft: gaps[i], ...corners(i) }}
-              animate={{ marginLeft: gaps[i], scale: squeeze(f), ...corners(i) }}
-              transition={transition}
-            >
-              <span className="text">
-                {f.label} <span className="count">{f.count}</span>
-              </span>
-            </motion.span>
+          {rows.map((row) => (
+            <div className="row" key={row.join()}>
+              {row.map((i) => {
+                const f = filters[i]
+                return (
+                  <motion.span
+                    key={f.id}
+                    className="pill"
+                    style={gradient(i)}
+                    initial={{ marginLeft: gaps[i], ...corners(i) }}
+                    animate={{ marginLeft: gaps[i], scale: squeeze(f), ...corners(i) }}
+                    transition={transition}
+                  >
+                    <span className="text">
+                      {f.label} <span className="count">{f.count}</span>
+                    </span>
+                  </motion.span>
+                )
+              })}
+            </div>
           ))}
         </div>
 
         {/* Layer 2: real buttons with sharp text, exactly on top of the shapes */}
         <div className="labels">
-          {filters.map((f, i) => (
-            <motion.button
-              key={f.id}
-              className={picked.includes(f.id) ? 'pill on' : 'pill'}
-              aria-pressed={picked.includes(f.id)}
-              onClick={() => flip(f.id)}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(f.id)}
-              onPointerLeave={() => {
-                setHovered(null)
-                setPressed(null)
-              }}
-              onPointerDown={() => setPressed(f.id)}
-              onPointerUp={() => setPressed(null)}
-              initial={false}
-              animate={{ marginLeft: gaps[i], scale: squeeze(f) }}
-              transition={transition}
-            >
-              <span className="text">
-                {f.label} <span className="count">{f.count}</span>
-              </span>
-            </motion.button>
+          {rows.map((row) => (
+            <div className="row" key={row.join()}>
+              {row.map((i) => {
+                const f = filters[i]
+                return (
+                  <motion.button
+                    key={f.id}
+                    className={picked.includes(f.id) ? 'pill on' : 'pill'}
+                    aria-pressed={picked.includes(f.id)}
+                    onClick={() => flip(f.id)}
+                    onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(f.id)}
+                    onPointerLeave={() => {
+                      setHovered(null)
+                      setPressed(null)
+                    }}
+                    onPointerDown={() => setPressed(f.id)}
+                    onPointerUp={() => setPressed(null)}
+                    initial={false}
+                    animate={{ marginLeft: gaps[i], scale: squeeze(f) }}
+                    transition={transition}
+                  >
+                    <span className="text">
+                      {f.label} <span className="count">{f.count}</span>
+                    </span>
+                  </motion.button>
+                )
+              })}
+            </div>
           ))}
         </div>
 
@@ -192,7 +229,7 @@ export default function App() {
                   }}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.85 }}
-                  transition={jelly}
+                  transition={pressSpring}
                 >
                   <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
                     <path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
